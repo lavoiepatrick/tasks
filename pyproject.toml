@@ -1,0 +1,28 @@
+[project]
+name = "project-tasks"
+version = "0.1.0"
+description = "Cross-platform shared project task runner for CMake, staging, analysis, and containers"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Patrick Lavoie" }]
+requires-python = ">=3.10"
+dependencies = [
+    "psutil>=5.9",        # cross-platform RAM detection for build/link job caps
+    "pyyaml>=6.0",        # container YAML & compose parsing
+    "questionary>=2.0",   # interactive arrow-key menus (falls back to stdlib input() if missing)
+]
+
+[project.urls]
+Homepage = "https://github.com/lavoiepatrick/tasks"
+Repository = "https://github.com/lavoiepatrick/tasks"
+
+[project.scripts]
+task = "tasks:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.backends.legacy:build"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tasks*"]

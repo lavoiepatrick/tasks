@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Patrick Lavoie
+# https://github.com/lavoiepatrick/tasks
+
+"""
+task – project task runner entry point.
+
+Place this script somewhere on your PATH (e.g. ~/.local/bin/task) or in the
+project root. It locates the nearest ``tasks/`` directory and delegates to
+tasks.__init__.main().
+
+Usage:
+    task                          # interactive mode
+    task --help                   # list all tasks
+    task build                    # run the default module's "build" task
+    task cmake build              # run cmake.build
+    task cmake build App1         # run cmake.build with target=App1
+    task cmake build --all        # run cmake.build with all=True
+    task container restart server # run container.restart for the "server" service
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+
+def _find_tasks_dir() -> Path | None:
+    """
+    Walk up from CWD to find a directory called ``tasks/`` that contains
+    an ``__init__.py`` (i.e. the shared tasks package).
+    """
+    cwd = Path.cwd()
+    for parent in [cwd, *cwd.parents]:
+        candidate = parent / "tasks"
+        if (candidate / "__init__.py").exists():
+            return candidate
+
+    # Fallback: check if the script itself is inside or alongside tasks
+    script_dir = Path(__file__).resolve().parent
+    if (script_dir / "__init__.py").exists() and (script_dir / "_core.py").exists():
+        return script_dir
+    if (script_dir / "tasks" / "__init__.py").exists():
+        return script_dir / "tasks"
+
+    return None
+
+
+def main() -> None:
+    try:
+        tasks_dir = _find_tasks_dir()
+        if tasks_dir is None:
+            print(
+                "[task] Could not find a 'tasks/' package in this directory tree.\n"
+                "       Make sure you have a tasks/ directory (or symlink) with an __init__.py.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        # Add the parent of tasks/ to sys.path so ``import tasks`` works
+        package_parent = str(tasks_dir.parent)
+        if package_parent not in sys.path:
+            sys.path.insert(0, package_parent)
+
+        from tasks import main as tasks_main  # type: ignore
+        tasks_main()
+    except KeyboardInterrupt:
+        print("\n[task] Aborted by user.", file=sys.stderr)
+        sys.exit(130)
+    except SystemExit:
+        raise
+    except Exception as exc:
+        print(f"[task] Fatal error: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
+
