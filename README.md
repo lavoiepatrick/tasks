@@ -29,10 +29,19 @@ task --install-completion   # optional bash autocompletion
 
 ## Project Setup
 
-1. Make `tasks` importable in your project (either via `pip install -e` above or symlinking `ln -s /path/to/tasks MyProject/tasks`).
-2. Copy `tasks/_example.py` to `MyProject/tasks.py` and customize only what differs from the defaults:
+1. Make `tasks` available in your project (e.g. `git submodule add https://github.com/lavoiepatrick/tasks.git tasks`, `pip install -e`, or symlinking `ln -s /path/to/tasks MyProject/tasks`).
+2. Copy `tasks/_example.py` to `MyProject/tasks.py` (`chmod +x MyProject/tasks.py`) and customize only what differs from the defaults:
 
 ```python
+#!/usr/bin/env python3
+from pathlib import Path
+import subprocess
+
+# Auto-initialize the tasks submodule if the repo was cloned without --recursive
+_root = Path(__file__).resolve().parent
+if (_root / ".git").exists() and not (_root / "tasks" / "__init__.py").exists():
+    subprocess.run(["git", "submodule", "update", "--init", "--", "tasks"], cwd=_root, check=True)
+
 import tasks.cmake
 import tasks.stage
 import tasks.analysis
@@ -45,7 +54,13 @@ supported_variants = ["ibkr"]
 def build_variant_ibkr():
     from tasks._core import ctx
     ctx.cmake_args = list(ctx.get("cmake_args", [])) + ["-DENABLE_TWSAPI=ON"]
+
+# Allow running ./tasks.py directly as a CLI (e.g. ./tasks.py build --all)
+if __name__ == "__main__":
+    tasks.main()
 ```
+
+You can then run tasks directly with `./tasks.py <command>` (or `task <command>` if installed globally / on `PATH`).
 
 ## Common Commands
 

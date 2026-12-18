@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Patrick Lavoie
 # https://github.com/lavoiepatrick/tasks
@@ -9,11 +10,19 @@ Copy this to your project root as ``tasks.py`` and adapt it.
 All sections are optional – only set what differs from the defaults.
 
 QUICK SETUP:
-  1. cp tasks/_example.py MyProject/tasks.py
-  2. Edit the variables below
-  3. ln -s /path/to/shared/tasks MyProject/tasks   (or pip install -e /path/to/shared/tasks)
-  4. cd MyProject && task
+  1. git submodule add https://github.com/lavoiepatrick/tasks.git tasks
+  2. cp tasks/_example.py MyProject/tasks.py && chmod +x MyProject/tasks.py
+  3. Edit the variables below
+  4. cd MyProject && ./tasks.py   (or: task)
 """
+
+from pathlib import Path
+import subprocess
+
+# Auto-initialize the tasks submodule if the repo was cloned without --recursive
+_root = Path(__file__).resolve().parent
+if (_root / ".git").exists() and not (_root / "tasks" / "__init__.py").exists():
+    subprocess.run(["git", "submodule", "update", "--init", "--", "tasks"], cwd=_root, check=True)
 
 # ─── Required ──────────────────────────────────────────────────────────────
 
@@ -162,3 +171,7 @@ def task_full_deploy():
 # def dev():
 #     run_task("cmake.build")
 #     run_task("container.start")
+
+# Allow running ./tasks.py directly as a CLI (e.g. ./tasks.py build --all)
+if __name__ == "__main__":
+    tasks.main()
